@@ -13,6 +13,15 @@
 // reference BSP's, the memory numbers were read off the board (2026-10-19).
 #pragma once
 
+// What the screens call the board: this build also runs the Waveshare 4B.
+#if defined(WS_P4_4B)
+#define TAB5_NAME       "board"              // "Keep the board plugged in."
+#define TAB5_BOARD_NAME "Waveshare P4 4B"    // DIAGNOSTICS
+#else
+#define TAB5_NAME       "Tab5"
+#define TAB5_BOARD_NAME "Tab5 LAB"
+#endif
+
 // ---- Geometry -------------------------------------------------------------
 // The glass is portrait as wired: 720 wide, 1280 tall. The app wants it
 // landscape, so the blit turns the picture a quarter turn as it writes the

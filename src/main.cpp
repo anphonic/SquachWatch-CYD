@@ -3773,9 +3773,13 @@ static void t5Button(int x, int y, int w, int h, const char* label, uint16_t col
     tft.drawRoundRect(x + 1, y + 1, w - 2, h - 2, 9, col);
     tft.drawRoundRect(x + 2, y + 2, w - 4, h - 4, 8, col);
     tft.setTextFont(1);
-    tft.setTextSize(3);
+    uint8_t size = 3;
+    tft.setTextSize(size);
+    // A label wider than a narrow button (the 4B's 130 px) drops to size 2.
+    if (tft.textWidth(label) > w - 12) tft.setTextSize(--size);
+    const int th = size * 8;
     tft.setTextColor(col);
-    tft.setCursor(x + (w - tft.textWidth(label)) / 2, y + (h - 24) / 2);
+    tft.setCursor(x + (w - tft.textWidth(label)) / 2, y + (h - th) / 2);
     tft.print(label);
 }
 
@@ -6489,7 +6493,7 @@ static void tab5RadioProgress(uint32_t done, uint32_t total) {
     s_radioPctAt = now;
     char l[40];
     snprintf(l, sizeof l, "%lu of %lu KB", (unsigned long)(done / 1024), (unsigned long)(total / 1024));
-    tab5RadioScreen("UPDATING RADIO", "Writing the radio's firmware.", "Keep the Tab5 plugged in.", l,
+    tab5RadioScreen("UPDATING RADIO", "Writing the radio's firmware.", "Keep the " TAB5_NAME " plugged in.", l,
                     nullptr, nullptr, (int)(done * 100 / total));
 }
 
@@ -6503,10 +6507,10 @@ static void tab5RadioUpdatePrompt(bool forSensing = false) {
         return;
     }
     if (forSensing)
-        tab5RadioScreen("RADIO UPDATE", "HUMAN SENSING needs newer firmware on", "this Tab5's radio. One update, about a",
-                        "minute, then the Tab5 restarts.", "LATER", "UPDATE", -1);
+        tab5RadioScreen("RADIO UPDATE", "HUMAN SENSING needs newer firmware on", "this " TAB5_NAME "'s radio. One update, about a",
+                        "minute, then the " TAB5_NAME " restarts.", "LATER", "UPDATE", -1);
     else
-        tab5RadioScreen("RADIO UPDATE", "This Tab5's radio still runs its", "factory firmware. One update, about a",
+        tab5RadioScreen("RADIO UPDATE", "This " TAB5_NAME "'s radio still runs its", "factory firmware. One update, about a",
                         "minute, and it hears WiFi and Bluetooth.", "LATER", "UPDATE", -1);
     if (tab5RadioWaitTap() != 1) {
         Serial.println(forSensing ? "[c6] sensing radio update: LATER" : "[c6] radio update: LATER; booting with the radio off");
@@ -7038,8 +7042,13 @@ void setup() {
     // The ST7123's own touch, through M5GFX, which brought it up with the
     // panel in tft.init().
     usingCapTouch = Tab5Panel::up() && Tab5Panel::hasTouch();
+#if defined(WS_P4_4B)
+    Serial.println(usingCapTouch ? "Waveshare 4B -- GT911 touch."
+                                 : "Waveshare 4B -- no touch controller; no touch.");
+#else
     Serial.println(usingCapTouch ? "Tab5 -- ST7123 touch through M5GFX."
                                  : "Tab5 -- no touch controller; no touch.");
+#endif
     // Spelled out, because a brownout here looked like a lock-up on the
     // console until the reset reason was read (2026-10-19).
     Serial.printf("[power] boot: %s (esp_reset_reason %d)\n", resetReasonName(), (int)esp_reset_reason());
@@ -12902,7 +12911,7 @@ void loop() {
 #if defined(CROWPANEL7)
             info.boardName = "CrowPanel 7";
 #elif defined(TAB5)
-            info.boardName = "Tab5 LAB";
+            info.boardName = TAB5_BOARD_NAME;
 #elif defined(TOUCH_ON_DISPLAY_BUS)
             info.boardName = "AWOK";
 #elif defined(STICKS3)

@@ -13,6 +13,7 @@
 #if defined(TAB5)
 
 #include "detection.h"
+#include "tab5_board.h"
 #include "ota_ble.h"
 #include "ota_wifi.h"
 #include <Arduino.h>
@@ -154,7 +155,7 @@ void        tryAgain()            {}
 uint8_t     percent()             { return 0; }
 uint32_t    bytesReceived()       { return 0; }
 uint32_t    bytesExpected()       { return 0; }
-const char* failureText()         { return "No WiFi update on this board yet: the Tab5's radio sniffs, it does not connect."; }
+const char* failureText()         { return "No WiFi update on this board yet: the " TAB5_NAME "'s radio sniffs, it does not connect."; }
 }  // namespace OtaWifi
 
 #endif  // TAB5

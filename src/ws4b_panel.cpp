@@ -187,7 +187,21 @@ void backlight(uint8_t duty) {
     ledc_update_duty(LEDC_LOW_SPEED_MODE, BL_CH);
 }
 
-void setFlip(bool on) { s_flip = on; }
+void setFlip(bool on) {
+    s_flip = on;
+#if WS4B_PIC_H < WS4B_NATIVE_H
+    // Wide only: the picture sits one row lower when flipped (bands of 157
+    // and 158), so black both bands plus the row the picture just left. The
+    // caller invalidates the blit and repaints the picture over the rest.
+    if (s_fb) {
+        const size_t row = WS4B_NATIVE_W, top = WS4B_PIC_Y + 1, bot = WS4B_PIC_Y + WS4B_PIC_H - 1;
+        memset(s_fb, 0, top * row * 2);
+        memset(s_fb + bot * row, 0, (WS4B_NATIVE_H - bot) * row * 2);
+        sync(s_fb, top * row * 2);
+        sync(s_fb + bot * row, (WS4B_NATIVE_H - bot) * row * 2);
+    }
+#endif
+}
 bool flipped() { return s_flip; }
 const char* panelName() { return "ST7703"; }
 const char* touchName() { return s_touch ? "GT911" : "NONE"; }
@@ -200,13 +214,15 @@ namespace Tab5Touch {
 // The GT911 reports native 720x720 pixels. The app wants TAB5_PANEL_W x H
 // pixels (divided by TAB5_SCALE in main.cpp), so: native -> logical through
 // the picture's scale (2 square, 9/8 wide), then logical * TAB5_SCALE. In the
-// wide layout a touch in the bands above and below the picture lands just
-// outside the picture, which the app clamps or ignores like any edge touch.
+// wide layout a touch in the black bands above and below the picture is no
+// touch at all; the square picture covers the whole glass, so it never is.
 bool read(int16_t& x, int16_t& y) {
     if (!s_up || !s_touch) return false;
     uint16_t nx, ny;
     if (!Gt911::read(nx, ny)) return false;
     if (s_flip) { nx = (WS4B_NATIVE_W - 1) - nx; ny = (WS4B_NATIVE_H - 1) - ny; }
+    if (nx < WS4B_PIC_X || nx >= WS4B_PIC_X + WS4B_PIC_W ||
+        ny < WS4B_PIC_Y || ny >= WS4B_PIC_Y + WS4B_PIC_H) return false;
     const int32_t lx = ((int32_t)nx - WS4B_PIC_X) * WS4B_PIC_DEN / WS4B_PIC_NUM;
     const int32_t ly = ((int32_t)ny - WS4B_PIC_Y) * WS4B_PIC_DEN / WS4B_PIC_NUM;
     x = (int16_t)(lx * TAB5_SCALE);

@@ -37,13 +37,18 @@ restarts with the radio working.
 `-DWS4B_WIDE` in the env's `build_flags` keeps the Tab5's 640×360 layout
 instead, scaled 9/8 to the full width and letterboxed top and bottom.
 
+There is no M5-Bus, and GPIO37/38 (the Tab5's M5-Bus UART) are UART0, the
+console, on this board. So the build never looks for a Monster C5 there:
+HUMAN SENSING goes straight to the onboard C6.
+
 ## What has been checked on hardware
 
 - The panel, touch and the square 360×360 picture filling the glass.
 - The backlight: at duty 420 of 1023 the panel reads as black, so any nonzero
   brightness starts at `WS4B_BL_MIN` (775 of 1023, the lowest level seen
   readable) in `include/ws_p4_4b_board.h`. The app's dim step during radio
-  start no longer blanks the screen.
+  start no longer blanks the screen, which also means that dim barely dims
+  here, and the brightness setting covers 76-100%.
 - RADIO UPDATE from the factory C6 image to SquachWatch's (ESP-Hosted slave
   2.12.13); after it the C6 answers, WiFi and the Bluetooth controller start,
   and scanning starts.
@@ -54,8 +59,9 @@ instead, scaled 9/8 to the full width and letterboxed top and bottom.
   radio and screen-check prompts were narrowed for this board; others may be
   tight.
 - SD, sound, battery and OTA (not in the Tab5 build either).
-- Console output stops a few seconds after scanning starts on this board;
-  the app keeps running. Not yet explained.
+- HUMAN SENSING runs on the onboard C6, but its screens are drawn for the
+  Tab5's 640 width: at 360 some readouts (BREATHS, HEART) fall off the right
+  edge.
 
 ## Sources
 
