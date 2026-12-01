@@ -24,8 +24,19 @@
 #define TAB5_NATIVE_W 720
 #define TAB5_NATIVE_H 1280
 #define TAB5_ROTATION 1
+#if defined(WS_P4_4B) && !defined(WS4B_WIDE)
+// The Waveshare 4B builds as the Tab5 on a square 720x720 glass: the app sees
+// a 360x360 screen, doubled exactly (ws_p4_4b_board.h). -DWS4B_WIDE keeps the
+// Tab5's 640x360, letterboxed 9/8.
+#define TAB5_PANEL_W  720
+#define TAB5_PANEL_H  720
+#elif defined(WS_P4_4B)
+#define TAB5_PANEL_W  1280
+#define TAB5_PANEL_H  720
+#else
 #define TAB5_PANEL_W  TAB5_NATIVE_H   // 1280, landscape
 #define TAB5_PANEL_H  TAB5_NATIVE_W   // 720
+#endif
 
 // ---- What the UI thinks the screen is -------------------------------------
 // The app renders at PANEL / TAB5_SCALE and the blit doubles it up, the

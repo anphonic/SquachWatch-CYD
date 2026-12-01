@@ -3758,6 +3758,9 @@ static void runTouchCalibration() {
 static void t5Text(const char* s, int y, uint8_t size, uint16_t col) {
     tft.setTextFont(1);
     tft.setTextSize(size);
+    // A narrower screen than the Tab5's 640 (the Waveshare 4B's 360): a line
+    // that will not fit drops a size rather than running off both edges.
+    while (size > 1 && tft.textWidth(s) > tft.width() - 8) tft.setTextSize(--size);
     // No background colour: TFT_eSPI draws size-1 text with one through its
     // bus macros, which skip Tab5TFT; without one it goes through drawPixel.
     tft.setTextColor(col);
@@ -3890,7 +3893,7 @@ static void runTab5ScreenCheck(bool fromSettings) {
         tft.fillScreen(Theme::BG);
         t5Text("SCREEN CHECK", 20, 3, Theme::CYAN);
         t5Text(q ? "And now? Right way up?" : "Is this text the right way up?", 70, 2, Theme::WHITE);
-        const int yb = 140, hb = 90, wb = 250;
+        const int yb = 140, hb = 90, wb = w >= 620 ? 250 : (w - 100) / 2;   // two that fit, with a gap
         t5Button(40, yb, wb, hb, "YES", Theme::GREEN);
         t5Button(w - 40 - wb, yb, wb, hb, "NO, FLIP", Theme::AMBER);
         t5Info(reading);
@@ -6439,7 +6442,12 @@ static void tab5RadioScreen(const char* head, const char* l1, const char* l2, co
     t.setTextColor(Theme::WHITE, Theme::BG);
     int y = h / 6 + 70;
     for (const char* l : { l1, l2, l3 }) {
-        if (l && *l) { t.setCursor((w - t.textWidth(l)) / 2, y); t.print(l); }
+        if (l && *l) {
+            // Size 2 unless the line is wider than the screen (the 4B's 360).
+            t.setTextSize(2);
+            if (t.textWidth(l) > w - 8) t.setTextSize(1);
+            t.setCursor((w - t.textWidth(l)) / 2, y); t.print(l);
+        }
         y += 34;
     }
     if (pct >= 0) {
@@ -6545,7 +6553,7 @@ void setup() {
 #if SQW_BOOT_POWEROFF
     powerDiaryBoot();
 #endif
-#if defined(SQW_S3) || defined(TAB5) || defined(WAVESHARE_C5)
+#if defined(SQW_S3) || (defined(TAB5) && !defined(WS_P4_4B)) || defined(WAVESHARE_C5)   // native USB serial; the 4B's console is UART0
     // Native USB: with nothing reading the port, every print would otherwise
     // wait its full timeout for a host, and after the chatty first-boot
     // calibration the loop crawled so slowly the screen looked frozen black.
@@ -7708,7 +7716,7 @@ void consoleFrameShot() {
     if (!frameBufferOk || frame.getColorDepth() != 8 || !frame.getPointer()) { Serial.println("[sense] shot: no 8-bit frame"); return; }
     const uint8_t* px = (const uint8_t*)frame.getPointer();
     const int w = frame.width(), h = frame.height();
-#if defined(SQW_S3) || defined(TAB5) || defined(WAVESHARE_C5)
+#if defined(SQW_S3) || (defined(TAB5) && !defined(WS_P4_4B)) || defined(WAVESHARE_C5)   // native USB serial; the 4B's console is UART0
     // Native USB drops what the host has not read yet (setup()); a shot is
     // only ever asked for by a host that is reading, so it may wait for it.
     Serial.setTxTimeoutMs(250);
@@ -7729,7 +7737,7 @@ void consoleFrameShot() {
     }
     free(line);
     Serial.println("#SHOT END");
-#if defined(SQW_S3) || defined(TAB5) || defined(WAVESHARE_C5)
+#if defined(SQW_S3) || (defined(TAB5) && !defined(WS_P4_4B)) || defined(WAVESHARE_C5)   // native USB serial; the 4B's console is UART0
     Serial.flush();
     Serial.setTxTimeoutMs(0);
 #endif
