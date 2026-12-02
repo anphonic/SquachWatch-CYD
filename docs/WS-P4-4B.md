@@ -37,6 +37,11 @@ restarts with the radio working.
 `-DWS4B_WIDE` in the env's `build_flags` keeps the Tab5's 640×360 layout
 instead, scaled 9/8 to the full width and letterboxed top and bottom.
 
+HUMAN SENSING's screens: the Tab5's own (`ui_sensing_tab5.cpp`) are drawn for
+640 wide, so the square build uses the smaller boards' (`ui_sensing_cyd.cpp`,
+all four pages) with a 360×360 row in their layout table, as the JC4880P443C
+does. `-DWS4B_WIDE` keeps the Tab5's.
+
 There is no M5-Bus, and GPIO37/38 (the Tab5's M5-Bus UART) are UART0, the
 console, on this board. So the build never looks for a Monster C5 there:
 HUMAN SENSING goes straight to the onboard C6.
@@ -52,6 +57,10 @@ HUMAN SENSING goes straight to the onboard C6.
 - RADIO UPDATE from the factory C6 image to SquachWatch's (ESP-Hosted slave
   2.12.13); after it the C6 answers, WiFi and the Bluetooth controller start,
   and scanning starts.
+- HUMAN SENSING's boot path on the onboard C6: the console keeps printing
+  through the radio start and scanning (no Monster C5 probe on GPIO37/38).
+- HUMAN SENSING's 360×360 screens, checked by eye on the board and in the
+  emulator (every room and all four pages fit).
 
 ## Not checked yet
 
@@ -59,9 +68,6 @@ HUMAN SENSING goes straight to the onboard C6.
   radio and screen-check prompts were narrowed for this board; others may be
   tight.
 - SD, sound, battery and OTA (not in the Tab5 build either).
-- HUMAN SENSING runs on the onboard C6, but its screens are drawn for the
-  Tab5's 640 width: at 360 some readouts (BREATHS, HEART) fall off the right
-  edge.
 
 ## Sources
 

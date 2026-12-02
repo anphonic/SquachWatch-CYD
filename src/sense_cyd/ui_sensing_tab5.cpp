@@ -17,7 +17,8 @@
 // the board every pass is on and the gate compiles away.
 #include "sense_cyd.h"
 #include "tab5_board.h"
-#if defined(SENSE_CYD_APP) && (defined(TAB5) || defined(SENSE_TAB5_SIM))   // SENSE_TAB5_SIM: the emulator (sim/build_tab5_sim.sh)
+// Not on the square Waveshare 4B (ui_sensing_cyd.cpp draws its screens).
+#if defined(SENSE_CYD_APP) && !(defined(WS_P4_4B) && !defined(WS4B_WIDE)) && (defined(TAB5) || defined(SENSE_TAB5_SIM))   // SENSE_TAB5_SIM: the emulator (sim/build_tab5_sim.sh)
 #include "ui_sensing_cyd.h"
 #include "sense_store.h"
 #include "sense_vitals.h"
