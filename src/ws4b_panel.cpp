@@ -223,8 +223,11 @@ bool read(int16_t& x, int16_t& y) {
     if (s_flip) { nx = (WS4B_NATIVE_W - 1) - nx; ny = (WS4B_NATIVE_H - 1) - ny; }
     if (nx < WS4B_PIC_X || nx >= WS4B_PIC_X + WS4B_PIC_W ||
         ny < WS4B_PIC_Y || ny >= WS4B_PIC_Y + WS4B_PIC_H) return false;
-    const int32_t lx = ((int32_t)nx - WS4B_PIC_X) * WS4B_PIC_DEN / WS4B_PIC_NUM;
-    const int32_t ly = ((int32_t)ny - WS4B_PIC_Y) * WS4B_PIC_DEN / WS4B_PIC_NUM;
+    // The exact inverse of the blit's spans (logical i draws on native
+    // [i*NUM/DEN, (i+1)*NUM/DEN)): the largest i whose span starts at or
+    // before n. For the square's 2/1 this is n/2.
+    const int32_t lx = (((int32_t)nx - WS4B_PIC_X) * WS4B_PIC_DEN + WS4B_PIC_DEN - 1) / WS4B_PIC_NUM;
+    const int32_t ly = (((int32_t)ny - WS4B_PIC_Y) * WS4B_PIC_DEN + WS4B_PIC_DEN - 1) / WS4B_PIC_NUM;
     x = (int16_t)(lx * TAB5_SCALE);
     y = (int16_t)(ly * TAB5_SCALE);
     return true;
