@@ -3758,6 +3758,9 @@ static void runTouchCalibration() {
 static void t5Text(const char* s, int y, uint8_t size, uint16_t col) {
     tft.setTextFont(1);
     tft.setTextSize(size);
+    // A narrower screen than the Tab5's 640 (the Waveshare 4B's 360): a line
+    // that will not fit drops a size rather than running off both edges.
+    while (size > 1 && tft.textWidth(s) > tft.width() - 8) tft.setTextSize(--size);
     // No background colour: TFT_eSPI draws size-1 text with one through its
     // bus macros, which skip Tab5TFT; without one it goes through drawPixel.
     tft.setTextColor(col);
@@ -3770,9 +3773,13 @@ static void t5Button(int x, int y, int w, int h, const char* label, uint16_t col
     tft.drawRoundRect(x + 1, y + 1, w - 2, h - 2, 9, col);
     tft.drawRoundRect(x + 2, y + 2, w - 4, h - 4, 8, col);
     tft.setTextFont(1);
-    tft.setTextSize(3);
+    uint8_t size = 3;
+    tft.setTextSize(size);
+    // A label wider than a narrow button (the 4B's 130 px) drops to size 2.
+    if (tft.textWidth(label) > w - 12) tft.setTextSize(--size);
+    const int th = size * 8;
     tft.setTextColor(col);
-    tft.setCursor(x + (w - tft.textWidth(label)) / 2, y + (h - 24) / 2);
+    tft.setCursor(x + (w - tft.textWidth(label)) / 2, y + (h - th) / 2);
     tft.print(label);
 }
 
@@ -3890,7 +3897,7 @@ static void runTab5ScreenCheck(bool fromSettings) {
         tft.fillScreen(Theme::BG);
         t5Text("SCREEN CHECK", 20, 3, Theme::CYAN);
         t5Text(q ? "And now? Right way up?" : "Is this text the right way up?", 70, 2, Theme::WHITE);
-        const int yb = 140, hb = 90, wb = 250;
+        const int yb = 140, hb = 90, wb = w >= 620 ? 250 : (w - 100) / 2;   // two that fit, with a gap
         t5Button(40, yb, wb, hb, "YES", Theme::GREEN);
         t5Button(w - 40 - wb, yb, wb, hb, "NO, FLIP", Theme::AMBER);
         t5Info(reading);
@@ -6439,7 +6446,12 @@ static void tab5RadioScreen(const char* head, const char* l1, const char* l2, co
     t.setTextColor(Theme::WHITE, Theme::BG);
     int y = h / 6 + 70;
     for (const char* l : { l1, l2, l3 }) {
-        if (l && *l) { t.setCursor((w - t.textWidth(l)) / 2, y); t.print(l); }
+        if (l && *l) {
+            // Size 2 unless the line is wider than the screen (the 4B's 360).
+            t.setTextSize(2);
+            if (t.textWidth(l) > w - 8) t.setTextSize(1);
+            t.setCursor((w - t.textWidth(l)) / 2, y); t.print(l);
+        }
         y += 34;
     }
     if (pct >= 0) {
@@ -6481,7 +6493,7 @@ static void tab5RadioProgress(uint32_t done, uint32_t total) {
     s_radioPctAt = now;
     char l[40];
     snprintf(l, sizeof l, "%lu of %lu KB", (unsigned long)(done / 1024), (unsigned long)(total / 1024));
-    tab5RadioScreen("UPDATING RADIO", "Writing the radio's firmware.", "Keep the Tab5 plugged in.", l,
+    tab5RadioScreen("UPDATING RADIO", "Writing the radio's firmware.", "Keep the " TAB5_NAME " plugged in.", l,
                     nullptr, nullptr, (int)(done * 100 / total));
 }
 
@@ -6495,10 +6507,10 @@ static void tab5RadioUpdatePrompt(bool forSensing = false) {
         return;
     }
     if (forSensing)
-        tab5RadioScreen("RADIO UPDATE", "HUMAN SENSING needs newer firmware on", "this Tab5's radio. One update, about a",
-                        "minute, then the Tab5 restarts.", "LATER", "UPDATE", -1);
+        tab5RadioScreen("RADIO UPDATE", "HUMAN SENSING needs newer firmware on", "this " TAB5_NAME "'s radio. One update, about a",
+                        "minute, then the " TAB5_NAME " restarts.", "LATER", "UPDATE", -1);
     else
-        tab5RadioScreen("RADIO UPDATE", "This Tab5's radio still runs its", "factory firmware. One update, about a",
+        tab5RadioScreen("RADIO UPDATE", "This " TAB5_NAME "'s radio still runs its", "factory firmware. One update, about a",
                         "minute, and it hears WiFi and Bluetooth.", "LATER", "UPDATE", -1);
     if (tab5RadioWaitTap() != 1) {
         Serial.println(forSensing ? "[c6] sensing radio update: LATER" : "[c6] radio update: LATER; booting with the radio off");
@@ -6545,7 +6557,7 @@ void setup() {
 #if SQW_BOOT_POWEROFF
     powerDiaryBoot();
 #endif
-#if defined(SQW_S3) || defined(TAB5) || defined(WAVESHARE_C5)
+#if defined(SQW_S3) || (defined(TAB5) && !defined(WS_P4_4B)) || defined(WAVESHARE_C5)   // native USB serial; the 4B's console is UART0
     // Native USB: with nothing reading the port, every print would otherwise
     // wait its full timeout for a host, and after the chatty first-boot
     // calibration the loop crawled so slowly the screen looked frozen black.
@@ -7030,8 +7042,13 @@ void setup() {
     // The ST7123's own touch, through M5GFX, which brought it up with the
     // panel in tft.init().
     usingCapTouch = Tab5Panel::up() && Tab5Panel::hasTouch();
+#if defined(WS_P4_4B)
+    Serial.println(usingCapTouch ? "Waveshare 4B -- GT911 touch."
+                                 : "Waveshare 4B -- no touch controller; no touch.");
+#else
     Serial.println(usingCapTouch ? "Tab5 -- ST7123 touch through M5GFX."
                                  : "Tab5 -- no touch controller; no touch.");
+#endif
     // Spelled out, because a brownout here looked like a lock-up on the
     // console until the reset reason was read (2026-10-19).
     Serial.printf("[power] boot: %s (esp_reset_reason %d)\n", resetReasonName(), (int)esp_reset_reason());
@@ -7708,7 +7725,7 @@ void consoleFrameShot() {
     if (!frameBufferOk || frame.getColorDepth() != 8 || !frame.getPointer()) { Serial.println("[sense] shot: no 8-bit frame"); return; }
     const uint8_t* px = (const uint8_t*)frame.getPointer();
     const int w = frame.width(), h = frame.height();
-#if defined(SQW_S3) || defined(TAB5) || defined(WAVESHARE_C5)
+#if defined(SQW_S3) || (defined(TAB5) && !defined(WS_P4_4B)) || defined(WAVESHARE_C5)   // native USB serial; the 4B's console is UART0
     // Native USB drops what the host has not read yet (setup()); a shot is
     // only ever asked for by a host that is reading, so it may wait for it.
     Serial.setTxTimeoutMs(250);
@@ -7729,7 +7746,7 @@ void consoleFrameShot() {
     }
     free(line);
     Serial.println("#SHOT END");
-#if defined(SQW_S3) || defined(TAB5) || defined(WAVESHARE_C5)
+#if defined(SQW_S3) || (defined(TAB5) && !defined(WS_P4_4B)) || defined(WAVESHARE_C5)   // native USB serial; the 4B's console is UART0
     Serial.flush();
     Serial.setTxTimeoutMs(0);
 #endif
@@ -12894,7 +12911,7 @@ void loop() {
 #if defined(CROWPANEL7)
             info.boardName = "CrowPanel 7";
 #elif defined(TAB5)
-            info.boardName = "Tab5 LAB";
+            info.boardName = TAB5_BOARD_NAME;
 #elif defined(TOUCH_ON_DISPLAY_BUS)
             info.boardName = "AWOK";
 #elif defined(STICKS3)

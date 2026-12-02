@@ -59,7 +59,20 @@ struct __attribute__((packed)) WireHello { char tag[16]; uint8_t sniffing; };
 struct __attribute__((packed)) WireStats { uint32_t seen, forwarded, dropped; uint8_t channel; };
 
 // ---- The Tab5's wiring -------------------------------------------------------
+#if defined(WS_P4_4B)
+// The Waveshare 4B is wired like Espressif's P4 function board, which is what
+// the Arduino core's ESP-Hosted host is built for (sdkconfig: CLK 18, CMD 19,
+// D0-D3 14-17, reset 54, active high). Waveshare's own Arduino WiFi example
+// for this board (waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B,
+// examples/arduino/examples/05_GFX_ESPWiFiAnalyzer) scans with those defaults
+// untouched, and other projects' 4B/720x720 sdkconfigs set the same pins.
+// (Waveshare's web pin table lists the C6 side differently; it is not what
+// the working code uses.) No power switch: CHIP_PU on GPIO54 is the reset
+// line ESP-Hosted pulses itself.
+#include "ws_p4_4b_board.h"
+#else
 const int SDIO_CLK = 12, SDIO_CMD = 13, SDIO_D0 = 11, SDIO_D1 = 10, SDIO_D2 = 9, SDIO_D3 = 8, C6_RESET = 15;
+#endif
 const int      PI4IO2_PORT = 1;          // M5GFX's in_i2c_port for this board (I2C_NUM_1)
 const uint8_t  PI4IO2_ADDR = 0x44;
 const uint8_t  PI4IO2_OUT  = 0x05;
@@ -178,6 +191,9 @@ bool send(uint32_t id, const void* p, size_t n) {
 }
 
 bool powerOn() {
+#if defined(WS_P4_4B)
+    return true;   // always powered; ESP-Hosted resets it through GPIO54
+#endif
     // The expander's output register, bit 0. M5GFX's own init already wrote
     // the register with this bit set; this makes the fact explicit and
     // catches an expander that is not answering.
@@ -207,9 +223,13 @@ bool begin() {
     delay(1500);   // the C6's own boot into the ESP-Hosted slave before the link asks for it
 
     struct esp_hosted_sdio_config cfg = INIT_DEFAULT_HOST_SDIO_CONFIG();
+#if defined(WS_P4_4B)
+    cfg.pin_reset.pin = WS4B_C6_RESET;
+#else
     cfg.pin_clk.pin = SDIO_CLK; cfg.pin_cmd.pin = SDIO_CMD;
     cfg.pin_d0.pin = SDIO_D0; cfg.pin_d1.pin = SDIO_D1; cfg.pin_d2.pin = SDIO_D2; cfg.pin_d3.pin = SDIO_D3;
     cfg.pin_reset.pin = C6_RESET;
+#endif
     Serial.printf("[c6] sdio slot %u, %u-bit, %lu kHz, clk %d cmd %d d0-3 %d %d %d %d, reset %d\n",
                   (unsigned)cfg.slot, (unsigned)cfg.bus_width, (unsigned long)cfg.clock_freq_khz,
                   cfg.pin_clk.pin, cfg.pin_cmd.pin, cfg.pin_d0.pin, cfg.pin_d1.pin, cfg.pin_d2.pin, cfg.pin_d3.pin, cfg.pin_reset.pin);

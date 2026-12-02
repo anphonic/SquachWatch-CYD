@@ -16,7 +16,9 @@
 // emulator. P(n) gates a pass so the emulator can show any one of them; on
 // the board every pass is on and the gate compiles away.
 #include "sense_cyd.h"
-#if defined(SENSE_CYD_APP) && (defined(TAB5) || defined(SENSE_TAB5_SIM))   // SENSE_TAB5_SIM: the emulator (sim/build_tab5_sim.sh)
+#include "tab5_board.h"
+// Not on the square Waveshare 4B (ui_sensing_cyd.cpp draws its screens).
+#if defined(SENSE_CYD_APP) && !(defined(WS_P4_4B) && !defined(WS4B_WIDE)) && (defined(TAB5) || defined(SENSE_TAB5_SIM))   // SENSE_TAB5_SIM: the emulator (sim/build_tab5_sim.sh)
 #include "ui_sensing_cyd.h"
 #include "sense_store.h"
 #include "sense_vitals.h"
@@ -48,7 +50,7 @@ inline bool presenceAt(uint16_t i) { return SenseStore::presenceAt(i); }
 inline const Path& path(uint8_t i) { return SenseStore::path(i); }
 inline uint8_t livePaths(uint32_t) { return SenseStore::livePaths(); }
 inline uint8_t events(Event* out, uint8_t cap) { return SenseStore::events(out, cap); }
-inline const char* info() { return senseCydRadioInfo()[0] ? senseCydRadioInfo() : "the Tab5's own radio (C6)"; }
+inline const char* info() { return senseCydRadioInfo()[0] ? senseCydRadioInfo() : "the " TAB5_NAME "'s own radio (C6)"; }
 inline bool monster() { return !strcmp(senseCydRadio(), "MONSTER C5"); }
 inline const char* ghz(const SenseReport& s) { return s.band == 5 ? "5" : "2.4"; }
 inline uint32_t lines() { return SenseStore::statuses(); }
@@ -189,7 +191,7 @@ Word stateWord(uint32_t now) {
     Word r;
     const SenseReport& s = Tab5Sense::last();
     r.sub[0] = 0;
-    if (!Tab5Sense::heard()) { r.w = "NO RADIO"; r.c = Theme::AMBER; snprintf(r.sub, sizeof r.sub, now - s_enterMs < 3000 ? "waking the radio" : "the Tab5's radio is not answering"); }
+    if (!Tab5Sense::heard()) { r.w = "NO RADIO"; r.c = Theme::AMBER; snprintf(r.sub, sizeof r.sub, now - s_enterMs < 3000 ? "waking the radio" : "the " TAB5_NAME "'s radio is not answering"); }
     else if (!Tab5Sense::fresh(now)) { r.w = "RADIO LOST"; r.c = Theme::AMBER; snprintf(r.sub, sizeof r.sub, "nothing for %lu s", (unsigned long)((now - Tab5Sense::lastAt()) / 1000)); }
     else if (s.state == SENSE_STATE_CAL) { r.w = "PLEASE STAND BY"; r.c = Theme::AMBER; snprintf(r.sub, sizeof r.sub, "calibrating the room %u%%", (unsigned)s.cal); }
     else if (s.state == SENSE_STATE_LOWDATA) { r.w = "LOW SIGNAL"; r.c = Theme::AMBER; snprintf(r.sub, sizeof r.sub, "too little WiFi on ch %u", (unsigned)s.chan); }
@@ -697,7 +699,7 @@ void tabsAndList(TFT_eSPI& t, uint32_t now) {
         char fw[24] = "--"; const char* inf = Tab5Sense::info();
         if (inf[0]) { size_t k = 0; while (inf[k] && inf[k] != ',' && k < sizeof fw - 1) { fw[k] = inf[k]; k++; } fw[k] = 0; }
         if (Tab5Sense::monster()) snprintf(b, sizeof b, "MONSTER C5 on the M5-Bus, firmware %s", fw);
-        else snprintf(b, sizeof b, "the Tab5's own radio (C6)");
+        else snprintf(b, sizeof b, "the " TAB5_NAME "'s own radio (C6)");
         text(t, 12, y0, b, Tab5Sense::monster() ? Theme::VAPOR_PINK : Theme::CYAN, Theme::BG, 2);
         snprintf(b, sizeof b, "%s GHz channel %u, %s", Tab5Sense::ghz(s), (unsigned)s.chan,
                  s.mode == SENSE_MODE_STA ? "joined, pinging the router" : (s.mode == SENSE_MODE_PARK ? "listening on one channel" : "starting"));
@@ -1640,7 +1642,7 @@ void drawVitals(TFT_eSPI& t, uint32_t now) {
     // ---- not listening yet
     if (!enough) {
         const char* l1 = vitalsLink(now) == VLink::JOINING ? "JOINING YOUR WIFI" : vitalsLink(now) == VLink::NO_SIGNAL ? "NO CHEST SIGNAL" : vitalsLink(now) == VLink::LIVE ? "LISTENING" : "ASKING THE RADIO";
-        const char* l2 = vitalsLink(now) == VLink::NO_SIGNAL ? "no word from the radio" : "sit still near the Tab5 for 20 s";
+        const char* l2 = vitalsLink(now) == VLink::NO_SIGNAL ? "no word from the radio" : "sit still near the " TAB5_NAME " for 20 s";
         t.fillRect(VX + 40, VWY + 50, VW - 80, 60, Theme::BG); t.drawRect(VX + 40, VWY + 50, VW - 80, 60, Theme::AMBER);
         headline(t, VX + VW / 2, VWY + 54, l1, Theme::AMBER, 1, 0);
         f2(t, VX + VW / 2, VWY + 90, l2, Theme::AMBER, 1);
