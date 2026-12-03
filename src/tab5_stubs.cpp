@@ -26,6 +26,8 @@ void SdLog::logEvent(const Detection&) {}
 void SdLog::tick() {}
 void SdLog::wipe() {}
 void SdLog::openDaily() {}
+void SdLog::release() {}
+bool SdLog::resume() { return _ready; }
 
 // ---- OtaBle: no Bluetooth on this board yet --------------------------------
 namespace OtaBle {
